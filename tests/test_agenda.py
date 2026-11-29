@@ -59,3 +59,38 @@ def test_servico_precisa_caber_ate_o_fechamento():
     assert horario_local(15) in horarios
     assert horario_local(15, 20) not in horarios
     assert calcular_horarios_livres(DIA, 481, **EXPEDIENTE) == []
+
+
+# --- Agenda em memória (V2) ---
+
+import pytest
+
+from app.agenda import AgendaEmMemoria, HorarioIndisponivel
+
+
+def test_agendar_guarda_o_compromisso_no_dia():
+    agenda = AgendaEmMemoria()
+
+    agenda.agendar(horario_local(10), 60, "Design de sobrancelhas - Ana")
+
+    assert agenda.horarios_ocupados(DIA) == [(horario_local(10), horario_local(11))]
+    assert agenda.horarios_ocupados(DIA + timedelta(days=1)) == []
+
+
+def test_agendar_recusa_horario_que_sobrepoe():
+    agenda = AgendaEmMemoria()
+    agenda.agendar(horario_local(10), 60, "primeiro")
+
+    with pytest.raises(HorarioIndisponivel):
+        agenda.agendar(horario_local(10, 30), 60, "segundo")
+
+    assert len(agenda.compromissos) == 1
+
+
+def test_agendar_aceita_horario_colado_no_fim_do_outro():
+    agenda = AgendaEmMemoria()
+    agenda.agendar(horario_local(10), 60, "primeiro")
+
+    agenda.agendar(horario_local(11), 60, "segundo")
+
+    assert len(agenda.compromissos) == 2

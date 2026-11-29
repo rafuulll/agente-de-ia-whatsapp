@@ -67,3 +67,39 @@ def calcular_horarios_livres(
         candidato += passo
 
     return horarios
+
+
+class HorarioIndisponivel(Exception):
+    """O horário pedido bate com um compromisso que já existe."""
+
+
+class AgendaEmMemoria:
+    """Agenda provisória da V2: guarda os compromissos na memória do programa.
+
+    Tudo some quando o servidor reinicia. A troca pelo Google Agenda real
+    só precisa de uma classe com os mesmos dois métodos.
+    """
+
+    def __init__(self, ocupados: Iterable[tuple[datetime, datetime]] = ()):
+        self.compromissos: list[tuple[datetime, datetime, str]] = [
+            (inicio, fim, "ocupado") for inicio, fim in ocupados
+        ]
+
+    def horarios_ocupados(self, dia: date) -> list[tuple[datetime, datetime]]:
+        inicio_dia = _hora_local_em_utc(dia, time(0))
+        fim_dia = inicio_dia + timedelta(days=1)
+        return [
+            (inicio, fim)
+            for inicio, fim, _ in self.compromissos
+            if inicio < fim_dia and inicio_dia < fim
+        ]
+
+    def agendar(self, inicio: datetime, duracao_min: int, descricao: str) -> tuple[datetime, datetime]:
+        if inicio.utcoffset() is None:
+            raise ValueError("O horário do agendamento deve ter fuso horário.")
+        fim = inicio + timedelta(minutes=duracao_min)
+        for inicio_ocupado, fim_ocupado, _ in self.compromissos:
+            if inicio < fim_ocupado and inicio_ocupado < fim:
+                raise HorarioIndisponivel("Esse horário já está ocupado.")
+        self.compromissos.append((inicio, fim, descricao))
+        return inicio, fim
