@@ -87,6 +87,16 @@ def test_agendar_recusa_horario_que_sobrepoe():
     assert len(agenda.compromissos) == 1
 
 
+@pytest.mark.parametrize("duracao_min", [0, -1])
+def test_agendar_recusa_duracao_nao_positiva_sem_gravar(duracao_min):
+    agenda = AgendaEmMemoria()
+
+    with pytest.raises(ValueError):
+        agenda.agendar(horario_local(10), duracao_min, "Design de sobrancelhas")
+
+    assert agenda.compromissos == []
+
+
 def test_agendar_aceita_horario_colado_no_fim_do_outro():
     agenda = AgendaEmMemoria()
     agenda.agendar(horario_local(10), 60, "primeiro")

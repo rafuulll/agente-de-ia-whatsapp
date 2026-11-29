@@ -97,6 +97,8 @@ class AgendaEmMemoria:
     def agendar(self, inicio: datetime, duracao_min: int, descricao: str) -> tuple[datetime, datetime]:
         if inicio.utcoffset() is None:
             raise ValueError("O horário do agendamento deve ter fuso horário.")
+        if duracao_min <= 0:
+            raise ValueError("A duração do agendamento deve ser positiva.")
         fim = inicio + timedelta(minutes=duracao_min)
         for inicio_ocupado, fim_ocupado, _ in self.compromissos:
             if inicio < fim_ocupado and inicio_ocupado < fim:
