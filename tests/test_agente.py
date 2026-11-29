@@ -42,3 +42,32 @@ def test_montar_conteudo_sem_historico():
     assert conteudos == [
         {"role": "user", "parts": [{"text": "quanto custa?"}]}
     ]
+
+
+def test_montar_prompt_tem_a_data_de_hoje(monkeypatch):
+    from datetime import date
+    monkeypatch.setattr(agente, "carregar_servicos", lambda: [])
+    prompt = agente.montar_prompt(hoje=date(2026, 11, 27))
+    assert "sexta-feira, 27/11/2026" in prompt
+
+
+def test_responder_entrega_as_ferramentas_ao_gemini(monkeypatch):
+    configs = []
+
+    class ModelosQueGuardam:
+        def generate_content(self, model, contents, config):
+            configs.append(config)
+            return RespostaFalsa()
+
+    class ClienteQueGuarda:
+        def __init__(self, api_key):
+            self.models = ModelosQueGuardam()
+
+    def ferramenta_falsa(data: str) -> dict:
+        """Ferramenta de mentira."""
+        return {}
+
+    monkeypatch.setattr(agente.genai, "Client", ClienteQueGuarda)
+    agente.responder("oi", [], ferramentas=[ferramenta_falsa])
+
+    assert configs[0].tools == [ferramenta_falsa]

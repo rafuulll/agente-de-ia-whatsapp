@@ -34,7 +34,7 @@ def test_post_webhook():
 def test_post_mensagem_de_texto_chama_o_agente(monkeypatch, tmp_path):
     chamadas = []
 
-    def responder_falso(texto, historico):
+    def responder_falso(texto, historico, ferramentas=None):
         chamadas.append(texto)
         return "resposta falsa"
 
@@ -72,7 +72,7 @@ def test_post_evento_de_status_nao_chama_o_agente(monkeypatch):
 def test_segunda_mensagem_recebe_o_historico_da_primeira(monkeypatch, tmp_path):
     historicos = []
 
-    def responder_falso(texto, historico):
+    def responder_falso(texto, historico, ferramentas=None):
         historicos.append(historico)
         return "resposta falsa"
 

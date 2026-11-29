@@ -1,14 +1,18 @@
 from fastapi import FastAPI, Query, HTTPException, Request
 from fastapi.responses import PlainTextResponse
+from app.agenda import AgendaEmMemoria
 from app.agente import responder
 from app.config import settings
 from app.models import Servico
+from app.ferramentas import criar_ferramentas
 from app.servicos import carregar_servicos
 from app.whatsapp import enviar_mensagem, extrair_mensagem
 from app.memoria import buscar_historico, iniciar_banco, salvar_mensagem
 
 app = FastAPI()
 CAMINHO_BANCO = "memoria.db"
+# Agenda provisória (V2): some ao reiniciar. Próximo passo: Google Agenda.
+AGENDA = AgendaEmMemoria()
 
 @app.get("/health")
 def health():
@@ -40,7 +44,8 @@ async def receber_mensagem(request: Request):
     iniciar_banco(CAMINHO_BANCO)
     historico = buscar_historico(CAMINHO_BANCO, numero)
     try:
-        resposta = responder(texto, historico)
+        ferramentas = criar_ferramentas(AGENDA, numero)
+        resposta = responder(texto, historico, ferramentas=ferramentas)
         salvar_mensagem(CAMINHO_BANCO, numero, "cliente", texto)
         salvar_mensagem(CAMINHO_BANCO, numero, "agente", resposta)
         enviar_mensagem(numero, resposta)
