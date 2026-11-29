@@ -1,4 +1,4 @@
-# Arquitetura (V0)
+# Arquitetura
 
 ## 1. Verificação do webhook (acontece uma vez, ao cadastrar a URL na Meta)
 
@@ -27,7 +27,7 @@ sequenceDiagram
     Meta->>Servidor: POST /webhook com a mensagem
     Servidor-->>Meta: 200 (recebi, resposta imediata)
     Note over Servidor: processa em segundo plano
-    Servidor->>LLM: mensagem e tools disponíveis (V1)
+    Servidor->>LLM: mensagem, histórico e tools de agenda (V2)
     LLM-->>Servidor: pede a tool de agenda ou devolve o texto
     Servidor->>Agenda: consulta ou cria horário (se necessário)
     Servidor->>Meta: POST na API de mensagens com a resposta
