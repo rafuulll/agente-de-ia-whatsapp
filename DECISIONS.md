@@ -107,3 +107,19 @@ Decisão: opção B. O webhook chama `buscar_historico`, depois `responder(texto
 Por quê: se o Gemini falhar ou demorar, a mensagem da cliente não fica gravada sem resposta. Com a opção A, a cliente reenviaria a pergunta e o histórico mostraria duas perguntas seguidas sem nenhuma resposta do agente, o que confunde o modelo. Buscar o histórico antes de salvar também evita que a mensagem atual chegue duplicada ao Gemini, uma vez no histórico e outra como o texto novo. A cliente é gravada antes do agente porque o histórico é lido pela ordem do `id`, e a conversa real foi nessa ordem.
 
 Consequência: se o servidor cair entre a resposta do Gemini e a gravação, aquela troca se perde. Para o piloto da agenda do salão isso é aceitável. O `iniciar_banco` roda a cada mensagem; é seguro, porque `CREATE TABLE IF NOT EXISTS` não recria nada, mas é trabalho repetido, e fica para revisar na V3 junto com a proteção contra mensagem duplicada. Os testes do webhook usam um banco temporário (`tmp_path`), e um deles prova que a segunda mensagem recebe a primeira troca no histórico.
+
+## 008. Agendamento por tool calling, com agenda provisória em memória
+Data: 29/11/2026
+
+Contexto: a V2 precisa que o agente ofereça horários livres e marque atendimentos sem conflito. O cálculo dos horários livres já existe em `app/agenda.py`. Falta decidir como o Gemini usa esse cálculo e onde ficam os agendamentos até a integração com o Google Agenda.
+
+Opções:
+- A: colocar os horários livres dos próximos dias direto no prompt e pedir que o modelo escreva uma linha especial quando a cliente confirmar.
+- B: tool calling: o Gemini recebe duas funções Python (`consultar_horarios_livres` e `agendar_horario`) e decide quando chamá-las; o SDK executa a função e devolve o resultado ao modelo.
+- C: integrar o Google Agenda já na V2.
+
+Decisão: opção B, com uma `AgendaEmMemoria` como agenda provisória. As ferramentas ficam em `app/ferramentas.py` e são criadas a cada mensagem, já presas à agenda e ao número da cliente.
+
+Por quê: com a opção A, o prompt cresce a cada dia de agenda e o modelo pode "ler errado" um horário, além de depender de um texto especial frágil. Com a B, o modelo só escolhe o dia, o serviço e o horário, e o código valida tudo: data passada, dia sem atendimento, limite de dias à frente, serviço inexistente, expediente, almoço e conflito. Se o modelo pedir um horário ocupado, a ferramenta devolve erro e sugere os livres. A opção C exigiria conta de serviço e credenciais agora, sem mudar a lógica; a `AgendaEmMemoria` tem os mesmos dois métodos (`horarios_ocupados` e `agendar`) que a classe do Google Agenda vai ter, então a troca não mexe no resto.
+
+Consequência: os agendamentos somem quando o servidor reinicia, o que serve para demonstração e não para uso real. Os testes cobrem as ferramentas com um relógio fixo (`agora`), sem depender da data em que rodam. O comportamento do modelo (chamar a ferramenta antes de oferecer horário, confirmar antes de agendar) depende do prompt e precisa ser medido com conversas de teste na V3.
