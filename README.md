@@ -27,7 +27,7 @@ O ponto central de projeto: **o modelo conversa, o código decide.** O Gemini s�
 - Google Gemini (`google-genai`), com tool calling automático
 - Pydantic e pydantic-settings para validar dados e configuração
 - SQLite para a memória da conversa
-- pytest (36 testes, sem chamar nenhuma API real)
+- pytest para testar o atendimento com dados fictícios e chamadas externas simuladas
 
 ## Estrutura
 
@@ -59,11 +59,11 @@ python -m venv .venv
 pip install -r requirements.txt pytest
 
 cp .env.example .env            # preencha META_VERIFY_TOKEN e GEMINI_API_KEY
-python -m pytest                # esperado: 36 passed
+python -m pytest
 uvicorn app.main:app --reload
 ```
 
-Para receber mensagens de verdade, exponha a porta com um túnel (por exemplo, ngrok) e cadastre a URL `/webhook` no painel da Meta. Sem `servicos.json` e `informacoes.md`, o sistema usa os arquivos de exemplo.
+Para enviar respostas pelo WhatsApp, preencha também `META_ACCESS_TOKEN` e `META_PHONE_NUMBER_ID` no `.env`. Para receber mensagens de verdade, exponha a porta com um túnel (por exemplo, ngrok) e cadastre a URL `/webhook` no painel da Meta. Sem `servicos.json` e `informacoes.md`, o sistema usa os arquivos de exemplo.
 
 A agenda é configurável pelo `.env`: dias de atendimento, abertura, fechamento, almoço, intervalo entre horários e quantos dias à frente a agenda abre.
 
@@ -79,12 +79,13 @@ Cada versão fecha com uma tag e um PR próprio.
 ### V1: agente respondendo com memória (tag `v1`)
 - Serviços lidos de arquivo e validados com Pydantic, com rota `/servicos`.
 - Prompt de sistema do salão, com serviços, preços, duração e informações do salão.
+- O modelo do Gemini é configurado no ambiente. A decisão 005 explica a escolha para o protótipo e o uso de dados fictícios na demonstração. [Decisões do projeto](DECISIONS.md)
 - Resposta gerada pelo Gemini e enviada pela WhatsApp Cloud API.
 - Memória da conversa em SQLite, com as últimas 10 mensagens por número.
 - Mensagens salvas só depois da resposta do Gemini (decisão 007).
 
-### V2: agenda e agendamento (esta versão, tag `v2`)
-- Cálculo de horários livres: expediente, menos almoço, menos compromissos, em fatias do tamanho do serviço. Trata fuso horário (compromissos podem chegar em UTC).
+### V2: agenda e agendamento
+- Cálculo de horários livres: expediente, menos almoço, menos compromissos, com inícios no intervalo configurado e tempo suficiente para concluir o serviço. Trata fuso horário (compromissos podem chegar em UTC).
 - Agenda em memória que recusa agendamento com conflito.
 - Ferramentas para o Gemini consultar horários e agendar, com validação de data passada, dia sem atendimento, limite de dias à frente e serviço inexistente.
 - Prompt atualizado: o agente sabe a data de hoje, só oferece horários vindos da ferramenta e confirma tudo antes de marcar.

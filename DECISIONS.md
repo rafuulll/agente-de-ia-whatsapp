@@ -77,6 +77,12 @@ Por quê: se o arquivo estiver errado (campo faltando ou tipo trocado), o erro a
 
 Consequência: um JSON inválido derruba a leitura com `ValidationError`. Os testes usam dados falsos (`monkeypatch` na rota e `tmp_path` no leitor), então não dependem do arquivo real dela e passam em qualquer máquina. O erro ainda não diz qual arquivo falhou, o que fica no backlog. O preço está como float; se precisar de cálculo financeiro preciso, avaliar Decimal.
 
+## 005. Gemini no protótipo de atendimento
+
+O protótipo usa o Gemini para interpretar as mensagens e responder a partir do catálogo e do histórico da conversa. A cota gratuita permite experimentar o fluxo com dados fictícios. O nome do modelo fica em `GEMINI_MODEL` para que uma mudança de disponibilidade possa ser resolvida na configuração. Os testes simulam as chamadas externas e podem ser repetidos sem consumir cota.
+
+Ao chamar o modelo, a aplicação envia a pergunta atual, o histórico selecionado e a instrução de sistema com o catálogo e as informações do salão. Nos serviços gratuitos, os termos do Google preveem uso das entradas e respostas para melhoria dos produtos e possível revisão humana. Para a demonstração, usamos nomes, mensagens e dados do salão fictícios. O uso com clientes reais exige rever o plano e quais dados serão enviados. [Termos da API Gemini](https://ai.google.dev/gemini-api/terms#unpaid-services)
+
 ## 006. Memória da conversa em SQLite
 Data: 15/11/2026
 
